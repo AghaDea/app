@@ -1,0 +1,8 @@
+generateText = {import:ai-text-plugin}
+superFetch = {import:super-fetch-plugin}
+
+$meta
+  title = نوا AI | چت‌بات فارسی هوشمند
+  description = چت‌بات فارسی با جستجوی زنده، حافظه گفتگو و انجام کارها
+  header
+    mode = minimal
