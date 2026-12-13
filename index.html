@@ -1,0 +1,76 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نوا AI همه‌جا</title>
+<style>
+body{font-family:Tahoma;background:#07070f;color:#fff;margin:0}
+.w{max-width:800px;margin:0 auto;padding:16px}
+#c{display:flex;flex-direction:column;gap:10px;margin:14px 0;min-height:40vh}
+.m{max-width:90%;padding:11px 14px;border-radius:14px;line-height:2;font-size:14px;white-space:pre-wrap;word-break:break-word}
+.me{align-self:flex-start;background:linear-gradient(135deg,#7c3aed,#06b6d4)}
+.ai{align-self:flex-end;background:#16162e;border:1px solid #333}
+.sys{align-self:center;color:#999;font-size:12px}
+.r{display:flex;gap:8px;position:sticky;bottom:12px;background:#0c0c1d;padding:10px;border-radius:14px;border:1px solid #333}
+input{flex:1;background:#16162e;border:1px solid #444;color:#fff;border-radius:10px;padding:11px;font-family:inherit}
+button{background:linear-gradient(135deg,#7c3aed,#06b6d4);color:#fff;border:0;border-radius:10px;padding:11px 18px;font-family:inherit;cursor:pointer}
+#bar{height:6px;background:#222;border-radius:99px;overflow:hidden;margin-top:8px}#bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#7c3aed,#06b6d4)}
+.small{color:#888;font-size:12px;line-height:2}
+</style></head><body><div class="w">
+<h3>⚡ نوا AI — نسخه همه‌جا (5000 و GitHub Pages)</h3>
+<div class="small" id="st">در حال آماده‌سازی...</div>
+<div id="bar"><i id="fill"></i></div>
+<div id="c"></div>
+<div class="r"><input id="i" placeholder="بنویس..."><button id="b">ارسال</button></div>
+<p class="small">اجرا لوکال: <code>python app.py</code> بعد http://127.0.0.1:5000<br>
+گیت‌هاب پیجز: همین فایل‌ها رو بریز تو ریپو، خودش کار می‌کنه. مدل (~800MB) بار اول از کش HuggingFace دانلود میشه و داخل مرورگر می‌مونه.</p>
+<script type="module">
+import { CreateMLCEngine } from "https://esm.sh/@mlc-ai/web-llm@0.2.48";
+const c=document.getElementById('c'),inp=document.getElementById('i'),st=document.getElementById('st'),fill=document.getElementById('fill');
+let engine=null, mode="fallback";
+function add(t,cls){const d=document.createElement('div');d.className='m '+cls;d.textContent=t;window.scrollTo(0,99999);return d;}
+async function wiki(q){
+  try{
+    q=q.replace(/سرچ کن|جستجو کن|\(سرچ کن\)|\?|؟/g,'').trim().slice(0,80);
+    const u='https://fa.wikipedia.org/w/api.php?action=query&list=search&srsearch='+encodeURIComponent(q)+'&format=json&origin=*&srlimit=1';
+    const j=await fetch(u).then(r=>r.json());
+    const h=j.query?.search?.[0]; if(!h) return "";
+    const s=await fetch('https://fa.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(h.title)).then(r=>r.json());
+    return (s.extract||"").slice(0,1200);
+  }catch(e){return "";}
+}
+function calc(t){
+  const m=t.replace(/چند میشه|چندمیشه|\?|؟/g,'').trim();
+  if(/^[\d\s\+\-\*\/\.\(\)%×÷\^]+$/.test(m) && /[\+\-\*\/×÷\^%]/.test(m)){
+    try{return "میشه: "+Function('"use strict";return('+(m.replace(/×/g,'*').replace(/÷/g,'/').replace(/\^/g,'**'))+')')();}catch(e){}
+  } return null;
+}
+async function init(){
+  try{
+    if(!navigator.gpu) throw new Error("no-webgpu");
+    st.textContent="⏳ دانلود مدل داخل مرورگر (بار اول ~800MB)...";
+    engine=await CreateMLCEngine("Llama-3.2-1B-Instruct-q4f16_1-MLC",{initProgressCallback:(p)=>{fill.style.width=Math.round((p.progress||0)*100)+"%";st.textContent="⏳ "+(p.text||"دانلود مدل...");}});
+    mode="ai"; st.textContent="✅ مدل داخل مرورگر فعاله + سرچ زنده";
+  }catch(e){ mode="fallback"; st.textContent="⚠️ WebGPU نیست → حالت دستیار هوشمند (حساب + سرچ ویکی) فعاله"; }
+  add("سلام! من نوام. بپرس، اگه لازم باشه سرچ می‌کنم بعد جواب میدم.","ai");
+}
+async function send(){
+  const t=inp.value.trim(); if(!t) return; inp.value=''; add(t,'me');
+  const cc=calc(t); if(cc){add(cc,'ai');return;}
+  const need=/سرچ|جستجو|پیدا کن|هوا|قیمت|اخبار|کی بود|چیست|کیست|کجاست|چطوره|\?|؟/.test(t);
+  let ctx="";
+  const w=add(need?"🔎 دارم سرچ می‌کنم...":"✍️ دارم فکر می‌کنم...","ai");
+  if(need){ ctx=await wiki(t); }
+  if(mode==="ai"&&engine){
+    try{
+      const sys="تو نوا هستی، دستیار فارسی، دقیق و بامزه. فارسی روان جواب بده."+(ctx?("\nاطلاعات سرچ:\n"+ctx):"");
+      const chunks=await engine.chat.completions.create({messages:[{role:"system",content:sys},{role:"user",content:t}],stream:true});
+      let out=""; for await(const ch of chunks){out+=(ch.choices[0]?.delta?.content||"");w.textContent=out;window.scrollTo(0,99999);}
+      return;
+    }catch(e){ w.textContent="خطای مدل، با سرچ جواب میدم."; }
+  }
+  if(ctx) w.textContent="🔎 از ویکی‌پدیا:\n"+ctx;
+  else w.textContent="گرفتم: «"+t+"» — (حالت سبک) بگو «سرچ کن» تا ویکی رو بگردم، یا حساب کتاب بگو.";
+}
+document.getElementById('b').onclick=send;
+inp.addEventListener('keydown',e=>{if(e.key==='Enter')send();});
+init();
+</script></div></body></html>
