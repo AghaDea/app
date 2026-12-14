@@ -1,0 +1,465 @@
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css">
+<style>
+*{box-sizing:border-box}
+body{text-align:right !important;direction:rtl;background:#ffffff !important;color:#111 !important;font-family:"Vazirmatn",Tahoma,sans-serif !important;margin:0;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:16px 16px 30px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;background:#111;color:#fff;border-radius:18px;position:sticky;top:12px;z-index:10}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px}
+.mark{width:38px;height:38px;border-radius:12px;background:#fff;color:#111;display:grid;place-items:center;font-size:20px}
+.status{font-size:12px;color:#bbb;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 8px #22c55e}
+#chatEl{display:flex;flex-direction:column;gap:14px;margin:18px 0;min-height:50vh}
+.msg{max-width:92%;padding:12px 14px;border-radius:16px;line-height:2;font-size:14.5px;word-break:break-word}
+.me{align-self:flex-start;background:#111;color:#fff;border-bottom-right-radius:6px}
+.ai{align-self:flex-end;background:#f4f4f4;border:1px solid #e2e2e2;border-bottom-left-radius:6px;width:fit-content;max-width:94%}
+.sys{align-self:center;background:#fff;border:1px dashed #ccc;color:#777;font-size:12.5px}
+.msg img.gen{width:100%;max-width:430px;border-radius:12px;display:block;background:#e9e9e9;cursor:zoom-in}
+.prompt{font-size:13px;color:#333;margin-top:8px;line-height:1.9}
+.prompt.en{font-size:12px;color:#888;margin-top:2px}
+.actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.btn{font-family:inherit;cursor:pointer;border:1px solid #111;background:#111;color:#fff;border-radius:10px;font-weight:800;font-size:13px;padding:8px 14px;text-decoration:none;display:inline-block}
+.btn.ghost{background:#fff;color:#111}
+.btn:disabled{opacity:.5}
+.typing{display:inline-flex;gap:5px;padding:8px 2px;align-items:center}
+.typing i{width:8px;height:8px;border-radius:50%;background:#111;animation:b 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{opacity:.25;transform:translateY(-3px)}}
+.loadtxt{font-size:12.5px;color:#555}
+.panel{background:#fff;border:2px solid #111;border-radius:18px;padding:12px;position:sticky;bottom:12px}
+.row{display:flex;gap:8px}
+#promptInput{flex:1;background:#f6f6f6;border:1px solid #ddd;border-radius:12px;color:#111;font-family:inherit;padding:12px 14px;font-size:14.5px;outline:none}
+#promptInput:focus{border-color:#111}
+#sendBtn{background:#111;color:#fff;padding:12px 22px;font-family:inherit;cursor:pointer;border:0;border-radius:12px;font-weight:800}
+#sendBtn:disabled{opacity:.5}
+.tools{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.chip{background:#fff;border:1px solid #111;color:#111;padding:7px 12px;border-radius:99px;font-size:12.5px;font-family:inherit;cursor:pointer}
+.chip.on{background:#111;color:#fff}
+.chip.sample{border-style:dashed}
+.hint{color:#777;font-size:12px;margin-top:8px;line-height:1.9}
+.adv{margin-top:10px;display:none}
+.adv.open{display:block}
+#negInput{width:100%;background:#f6f6f6;border:1px solid #ddd;border-radius:10px;color:#111;font-family:inherit;padding:9px 12px;font-size:13px;outline:none}
+#lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;place-items:center;z-index:99;padding:16px}
+#lightbox.open{display:grid}
+#lightbox img{max-width:100%;max-height:92vh;border-radius:12px}
+.err{color:#b00020;font-size:13px;line-height:1.9}
+</style>
+<div class="wrap">
+  <div class="top">
+    <div class="logo"><span class="mark">🎨</span> نوا عکس</div>
+    <div class="status"><span class="dot"></span> <span id="statusEl">آنلاین</span></div>
+  </div>
+  <div id="chatEl"></div>
+  <div class="panel">
+    <div class="row">
+      <input id="promptInput" placeholder="به فارسی بنویس... مثلا: غروب دریا با قایق، نقاشی رنگ روغن" autocomplete="off" />
+      <button id="sendBtn">بساز</button>
+    </div>
+    <div class="tools">
+      <button class="chip res on" data-res="512x512">مربع</button>
+      <button class="chip res" data-res="512x768">عمودی</button>
+      <button class="chip res" data-res="768x512">افقی</button>
+      <button class="chip res" data-res="768x768">بزرگ</button>
+      <button class="chip" id="advBtn">⚙ تنظیمات</button>
+      <button class="chip" id="clearBtn">🗑 پاک کردن چت</button>
+    </div>
+    <div class="tools">
+      <button class="chip sample">🦊 روباه فضانورد</button>
+      <button class="chip sample">🏯 قلعه روی ابرها</button>
+      <button class="chip sample">🍜 رامن زیر باران نئون</button>
+    </div>
+    <div class="adv" id="advBox">
+      <input id="negInput" value="blurry, low quality, distorted, watermark" placeholder="مواردی که نمی‌خواهی در عکس باشد (انگلیسی)" />
+      <div class="hint">ساخت هر عکس چند ثانیه طول می‌کشد. تاریخچه چت روی همین دستگاه ذخیره می‌شود.</div>
+    </div>
+  </div>
+</div>
+<div id="lightbox"><img id="lightImg" alt="" /></div>
+<script>
+let RES = "512x512";
+let busy = false;
+const HIST_KEY = "history";
+const HIST_MAX = 30;
+
+/* حالت اجرای جدا: باز کردن مستقیم فایل HTML بیرون از Perchance (root وجود ندارد).
+   در این حالت ساخت عکس مستقیم با iframe موتور انجام می‌شود و تاریخچه در localStorage است. */
+function standalone(){
+  try{
+    if(/(?:\?|#|&)standalone=1/.test(location.search + " " + location.hash)) return true;
+    return (typeof root === "undefined") || !root.generateImage;
+  }
+  catch(e){ return true; }
+}
+
+/* پل برای فایل جدای نوا عکس: درخواست ساخت عکس از بیرون.
+   فقط از origin تهی (فایل محلی بازشده) قبول می‌کند تا هیچ سایتی نتواند سوءاستفاده کند. */
+(function(){
+  try{
+    if(/bridge=1/.test(location.hash) && document.body) document.body.style.display = "none";
+    window.addEventListener("message", function(e){
+      const d = e.data || {};
+      if(!d || (d.type !== "novaImgPing" && d.type !== "novaImgReq")) return;
+      if(e.origin !== "null" && e.origin !== "") return;
+      if(d.type === "novaImgPing"){ try{ e.source.postMessage({type: "novaImgPong"}, "*"); }catch(x){} return; }
+      if(!d.id) return;
+      const src = e.source;
+      const done = (ok, url, err)=>{ try{ src.postMessage({type: "novaImgRes", id: d.id, ok: ok, dataUrl: url || "", error: err || ""}, "*"); }catch(x){} };
+      (async ()=>{
+        try{
+          if(typeof root === "undefined" || !root.generateImage){ done(false, "", "no-root"); return; }
+          const res = await root.generateImage(String(d.prompt || ""), {resolution: d.resolution || "512x512", negativePrompt: d.negativePrompt || ""});
+          if(res && res.dataUrl) done(true, res.dataUrl, "");
+          else done(false, "", "empty");
+        }catch(err){ done(false, "", String((err && err.message) || err)); }
+      })();
+    });
+    /* اعلام آمادگی فقط در حالت پل (فایل جدا با #bridge=1 بازش کرده). */
+    if(/bridge=1/.test(location.hash)){ try{ parent.postMessage({type: "novaImgBridgeReady"}, "*"); }catch(e){} }
+  }catch(e){}
+})();
+
+const store = {
+  async get(k){
+    if(!standalone()){ try{ return await root.kv.imgchat.get(k); }catch(e){ return null; } }
+    try{ const s = localStorage.getItem("nova-aks-" + k); return s ? JSON.parse(s) : null; }
+    catch(e){ return null; }
+  },
+  async set(k, v){
+    if(!standalone()){ try{ await root.kv.imgchat.set(k, v); return; }catch(e){} }
+    try{ localStorage.setItem("nova-aks-" + k, JSON.stringify(v)); }catch(e){}
+  }
+};
+
+/* اجرای جدا: بعد از Save، نام جنراتور را اینجا بگذار (پیش‌فرض minimal است).
+   فایل جدا، صفحه خود جنراتور را به‌عنوان پل استفاده می‌کند و آدرسش خودکار ساخته می‌شود.
+   دستی (اختیاری): آدرس کامل صفحه پل را در BRIDGE_URL بگذار. */
+const BRIDGE_NAME = "7u3qnrr10k";
+const BRIDGE_URL = "https://perchance.org/7u3qnrr10k#edit";
+
+let bridgeCache = null;
+async function pingBridge(url, ms){
+  return new Promise((resolve)=>{
+    const f = document.createElement("iframe");
+    f.style.cssText = "width:2px;height:2px;border:0;position:absolute;left:-10px;top:-10px;visibility:hidden;";
+    let done = false;
+    const to = setTimeout(()=>{ if(!done){ done = true; cleanup(); resolve(false); } }, ms || 8000);
+    function cleanup(){ try{ window.removeEventListener("message", onM); }catch(e){} try{ f.remove(); }catch(e){} }
+    function onM(e){
+      const d = e.data || {};
+      if(d && (d.type === "novaImgPong" || d.type === "novaImgBridgeReady")){
+        if(!done){ done = true; clearTimeout(to); cleanup(); resolve(true); }
+      }
+    }
+    window.addEventListener("message", onM);
+    f.onload = ()=>{
+      let n = 0;
+      const sendPing = ()=>{ try{ f.contentWindow.postMessage({type: "novaImgPing"}, new URL(url).origin); }catch(err){} };
+      sendPing();
+      const iv = setInterval(()=>{ if(done || ++n >= 4){ clearInterval(iv); return; } sendPing(); }, 2000);
+    };
+    document.body.appendChild(f);
+    try{ f.src = url; }catch(err){ if(!done){ done = true; clearTimeout(to); cleanup(); resolve(false); } }
+  });
+}
+
+async function findBridge(){
+  if(bridgeCache){ try{ if(await pingBridge(bridgeCache, 6000)) return bridgeCache; }catch(e){} bridgeCache = null; }
+  const cands = [];
+  if(BRIDGE_URL) cands.push(BRIDGE_URL);
+  if(BRIDGE_NAME) cands.push("https://null.perchance.org/" + encodeURIComponent(BRIDGE_NAME) + "#bridge=1");
+  for(const u of cands){ try{ if(await pingBridge(u, 8000)){ bridgeCache = u; return u; } }catch(e){} }
+  return null;
+}
+
+/* ساخت عکس در حالت جدا:
+   - روی file:// مستقیم از پل استفاده می‌شود (مستقیم از null-origin جواب نمی‌دهد).
+   - روی http(s) اول مستقیم تلاش می‌شود و اگر نشد، پل. */
+async function genStandalone(promptEn, opts){
+  if(location.protocol !== "file:"){
+    try{ return await genImageStandalone(promptEn, opts); }catch(e){}
+  }
+  return await genViaBridge(promptEn, opts);
+}
+
+function genViaBridge(promptEn, opts){
+  return findBridge().then((bridgeUrl)=>{
+    if(!bridgeUrl) throw new Error("bridge");
+    return new Promise((resolve, reject)=>{
+      const id = "b" + Date.now();
+    const f = document.createElement("iframe");
+    f.style.cssText = "width:2px;height:2px;border:0;position:absolute;left:-10px;top:-10px;visibility:hidden;";
+    let done = false, sent = false, t2 = null;
+    const t1 = setTimeout(()=>{ if(!done){ done = true; cleanup(); reject(new Error("bridge")); } }, 15000);
+    function cleanup(){ try{ window.removeEventListener("message", onMsg); }catch(e){} try{ f.remove(); }catch(e){} }
+    function onMsg(e){
+      const d = e.data || {};
+      if(d.type === "novaImgBridgeReady" && !sent){
+        sent = true; clearTimeout(t1);
+        try{ f.contentWindow.postMessage({type: "novaImgReq", id: id, prompt: promptEn, resolution: opts.resolution, negativePrompt: opts.negativePrompt || ""}, new URL(bridgeUrl).origin); }
+        catch(err){ done = true; cleanup(); reject(new Error("bridge")); return; }
+        t2 = setTimeout(()=>{ if(!done){ done = true; cleanup(); reject(new Error("timeout")); } }, 200000);
+        return;
+      }
+      if(d.type === "novaImgRes" && d.id === id){
+        done = true; clearTimeout(t1); if(t2) clearTimeout(t2); cleanup();
+        if(d.ok && d.dataUrl) resolve(d.dataUrl);
+        else reject(new Error(d.error && d.error !== "timeout" ? d.error : "timeout"));
+      }
+    }
+    window.addEventListener("message", onMsg);
+    document.body.appendChild(f);
+    try{ f.src = bridgeUrl; }
+    catch(err){ done = true; clearTimeout(t1); cleanup(); reject(new Error("bridge")); }
+    });
+  });
+}
+
+/* ساخت عکس در حالت جدا: دقیقاً همان پروتکل نسخه اندروید (iframe + هش + originNotify). */
+function genImageStandalone(promptEn, opts){
+  return new Promise((resolve, reject)=>{
+    const IMG_ORIGIN = "https://image-generation.perchance.org";
+    const frameId = "img" + Date.now();
+    const reqId = "r" + Date.now();
+    const hash = {saveChannel: "minimal", prompt: promptEn, resolution: opts.resolution,
+                  requestId: reqId, iframeId: frameId};
+    if(opts.negativePrompt) hash.negativePrompt = opts.negativePrompt;
+    const f = document.createElement("iframe");
+    f.style.cssText = "width:2px;height:2px;border:0;position:absolute;left:-10px;top:-10px;visibility:hidden;";
+    let done = false;
+    function cleanup(){ try{ window.removeEventListener("message", onMsg); }catch(e){} try{ f.remove(); }catch(e){} }
+    const t = setTimeout(()=>{ if(!done){ done = true; cleanup(); reject(new Error("timeout")); } }, 180000);
+    function onMsg(e){
+      if(done || e.origin !== IMG_ORIGIN) return;
+      const d = e.data || {};
+      if(d.type === "readyForData" && d.id === frameId){
+        try{ e.source.postMessage({type: "originNotify", frameId: d.id}, IMG_ORIGIN); }catch(err){}
+      }
+      if(d.type === "finished" && d.id === frameId){
+        done = true; clearTimeout(t); cleanup();
+        if(d.dataUrl) resolve(d.dataUrl);
+        else reject(new Error("empty"));
+      }
+    }
+    window.addEventListener("message", onMsg);
+    document.body.appendChild(f);
+    try{ f.src = IMG_ORIGIN + "/embed#" + encodeURIComponent(JSON.stringify(hash)); }
+    catch(e){ done = true; clearTimeout(t); cleanup(); reject(e); }
+  });
+}
+
+async function toEnglishWeb(prompt){
+  const u = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(prompt.slice(0, 500)) + "&langpair=fa|en";
+  const j = await fetch(u).then(r=>r.json());
+  const t = j && j.responseData && j.responseData.translatedText;
+  if(!t || /MYMEMORY WARNING|QUERY LENGTH|INVALID/i.test(t)) throw new Error("tr");
+  return t.trim();
+}
+
+function el(id){ return document.getElementById(id); }
+function setStatus(t){ el('statusEl').textContent = t; }
+function scrollDown(){ window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'}); }
+
+function addUser(text){
+  const d = document.createElement('div');
+  d.className = 'msg me';
+  d.textContent = text;
+  el('chatEl').appendChild(d);
+  scrollDown();
+  return d;
+}
+
+function extOf(dataUrl){
+  try{
+    const m = /^data:([^;]+);/.exec(dataUrl || "");
+    if(m && m[1].endsWith("png")) return "png";
+    if(m && m[1].endsWith("jpeg")) return "jpg";
+  }catch(e){}
+  return "png";
+}
+
+function addImageBubble(prompt, url){
+  const d = document.createElement('div');
+  d.className = 'msg ai';
+  const img = document.createElement('img');
+  img.className = 'gen';
+  img.alt = prompt;
+  if(url) img.src = url;
+  img.onclick = ()=>{ if(img.src){ el('lightImg').src = img.src; el('lightbox').classList.add('open'); } };
+  d.appendChild(img);
+  const loader = document.createElement('div');
+  loader.innerHTML = '<span class="typing"><i></i><i></i><i></i></span> <span class="loadtxt">دارم می‌کشم...</span>';
+  d.appendChild(loader);
+  const cap = document.createElement('div');
+  cap.className = 'prompt';
+  cap.textContent = prompt;
+  d.appendChild(cap);
+  const capEn = document.createElement('div');
+  capEn.className = 'prompt en';
+  capEn.dir = 'ltr';
+  capEn.hidden = true;
+  d.appendChild(capEn);
+  const acts = document.createElement('div');
+  acts.className = 'actions';
+  acts.hidden = true;
+  const dl = document.createElement('a');
+  dl.className = 'btn';
+  dl.textContent = '⬇ دانلود';
+  const full = document.createElement('button');
+  full.className = 'btn ghost';
+  full.textContent = '🔍 بزرگ‌نمایی';
+  full.onclick = ()=>{ if(img.src){ el('lightImg').src = img.src; el('lightbox').classList.add('open'); } };
+  const again = document.createElement('button');
+  again.className = 'btn ghost';
+  again.textContent = '🔁 یکی دیگه';
+  again.onclick = ()=>{ sendWith(prompt); };
+  acts.appendChild(dl); acts.appendChild(full); acts.appendChild(again);
+  d.appendChild(acts);
+  const err = document.createElement('div');
+  err.className = 'err';
+  err.hidden = true;
+  d.appendChild(err);
+  el('chatEl').appendChild(d);
+  scrollDown();
+  return {box: d, img, loader, acts, dl, err, capEn};
+}
+
+function finishBubble(b, url){
+  b.loader.remove();
+  b.img.src = url;
+  b.dl.href = url;
+  b.dl.download = "nova-art-" + Date.now() + "." + extOf(url);
+  b.acts.hidden = false;
+  scrollDown();
+}
+
+function failBubble(b, msg, prompt){
+  b.loader.remove();
+  b.err.hidden = false;
+  b.err.textContent = msg;
+  const rb = document.createElement('button');
+  rb.className = 'btn ghost';
+  rb.textContent = '↻ تلاش مجدد';
+  rb.onclick = ()=>{ b.box.remove(); sendWith(prompt); };
+  b.err.appendChild(document.createElement('br'));
+  b.err.appendChild(rb);
+  scrollDown();
+}
+
+async function loadHistory(){
+  try{
+    const h = await store.get(HIST_KEY);
+    if(h && h.length){
+      for(const it of h){
+        if(!it || !it.url) continue;
+        const b = addImageBubble(it.p || "", it.url);
+        finishBubble(b, it.url);
+      }
+    } else {
+      addSys("سلام! 🎨 بگو چه عکسی بسازم؛ همین‌جا نشان می‌دهم و می‌توانی دانلودش کنی.");
+    }
+  }catch(e){
+    addSys("سلام! 🎨 بگو چه عکسی بسازم؛ همین‌جا نشان می‌دهم و می‌توانی دانلودش کنی.");
+  }
+  if(standalone()) addSys("حالت اجرای جدا فعال است. برای ساخت عکس، جنراتور باید در Perchance ذخیره شده باشد.");
+  scrollDown();
+}
+
+function addSys(t){
+  const d = document.createElement('div');
+  d.className = 'msg sys';
+  d.textContent = t;
+  el('chatEl').appendChild(d);
+  return d;
+}
+
+async function saveHistory(item){
+  try{
+    let h = await store.get(HIST_KEY);
+    if(!h || !h.length) h = [];
+    h.push(item);
+    while(h.length > HIST_MAX) h.shift();
+    await store.set(HIST_KEY, h);
+  }catch(e){}
+}
+
+function needsTranslation(t){ return /[\u0600-\u06FF]/.test(t); }
+
+async function toEnglish(prompt){
+  if(standalone()) return await toEnglishWeb(prompt);
+  const r = await root.generateText("Translate the following image description from Persian to a rich, detailed English text-to-image prompt. Reply with ONLY the English prompt, no explanations.\n\nDescription: " + prompt);
+  const en = (r.text || "").trim();
+  if(!en) throw new Error("empty translation");
+  return en;
+}
+
+async function sendWith(prompt){
+  if(busy) return;
+  busy = true;
+  el('sendBtn').disabled = true;
+  setStatus('در حال ساخت عکس...');
+  addUser(prompt);
+  const b = addImageBubble(prompt, null);
+  try{
+    let en = prompt;
+    if(needsTranslation(prompt)){
+      setStatus('در حال ترجمه...');
+      try{ en = await toEnglish(prompt); }
+      catch(e){ en = prompt; }
+      if(en !== prompt){ b.capEn.textContent = en; b.capEn.hidden = false; }
+      setStatus('در حال ساخت عکس...');
+    }
+    const neg = el('negInput').value.trim();
+    let res;
+    if(!standalone()){
+      res = await Promise.race([
+        root.generateImage(en, {resolution: RES, negativePrompt: neg}),
+        new Promise((_, rej)=>setTimeout(()=>rej(new Error("timeout (3 دقیقه گذشت)")), 180000))
+      ]);
+    } else {
+      const url0 = await genStandalone(en, {resolution: RES, negativePrompt: neg});
+      res = {dataUrl: url0};
+    }
+    const url = res.dataUrl;
+    if(!url) throw new Error("empty");
+    finishBubble(b, url);
+    saveHistory({p: prompt, en: en, url: url, t: Date.now()});
+    setStatus('آنلاین');
+  }catch(e){
+    const em = (e && e.message) || String(e);
+    const msg = /bridge/.test(em)
+      ? "پل ساخت عکس در دسترس نیست. جنراتور را در Perchance ذخیره (Save) کن و نامش را در BRIDGE_NAME بالای فایل بگذار، بعد دوباره تلاش کن."
+      : "ساخت عکس نشد (" + em + "). دوباره تلاش کن.";
+    failBubble(b, msg, prompt);
+    setStatus('آنلاین');
+  }
+  busy = false;
+  el('sendBtn').disabled = false;
+}
+
+function send(){
+  const t = el('promptInput').value.trim();
+  if(!t) return;
+  el('promptInput').value = '';
+  sendWith(t);
+}
+
+document.querySelectorAll('.chip.res').forEach(c=>{
+  c.onclick = ()=>{
+    document.querySelectorAll('.chip.res').forEach(x=>x.classList.remove('on'));
+    c.classList.add('on');
+    RES = c.dataset.res;
+  };
+});
+document.querySelectorAll('.chip.sample').forEach(c=>{ c.onclick = ()=>{ sendWith(c.textContent.trim()); }; });
+el('advBtn').onclick = ()=>{ el('advBox').classList.toggle('open'); };
+el('clearBtn').onclick = async ()=>{
+  el('chatEl').innerHTML = '';
+  try{ await store.set(HIST_KEY, []); }catch(e){}
+  addSys("چت پاک شد. 🧹");
+};
+el('sendBtn').onclick = send;
+el('promptInput').addEventListener('keydown', e=>{ if(e.key === 'Enter') send(); });
+el('lightbox').onclick = ()=>{ el('lightbox').classList.remove('open'); };
+loadHistory();
+window.sendWith = sendWith;
+</script>
